@@ -1,51 +1,30 @@
-#!/usr/bin/env bun
-/**
- * s3-audit-log - S3 audit log service with tamper-proof storage, query API, and compliance reporting
- * Built by Retsumdk
- */
-
-import { Command } from "commander";
-import { existsSync, readFileSync } from "fs";
-import { join } from "path";
-
-interface Config {
-  apiKey?: string;
-  baseUrl: string;
-  timeout: number;
-  retries: number;
-}
-
-const DEFAULTS: Config = {
-  baseUrl: "https://api.example.com",
-  timeout: 30000,
-  retries: 3,
-};
-
-function loadConfig(): Config {
-  const cfgPath = join(process.cwd(), "config.json");
-  if (existsSync(cfgPath)) {
-    try {
-      return { ...DEFAULTS, ...JSON.parse(readFileSync(cfgPath, "utf-8")) };
-    } catch { /* ignore */ }
-  }
-  return { ...DEFAULTS };
-}
-
-async function main(cfg: Config) {
-  console.log(`[${name}] Connected to ${cfg.baseUrl}`);
-  console.log(`[${name}] Timeout: ${cfg.timeout}ms | Retries: ${cfg.retries}`);
-  // TODO: implement your logic here
-  console.log(`[${name}] Done.`);
-}
-
-const program = new Command();
-program.name("s3-audit-log").description("S3 audit log service with tamper-proof storage, query API, and compliance reporting").version("1.0.0")
-  .option("-c, --config <path>", "Config file path", "config.json")
-  .option("-v, --verbose", "Verbose mode")
-  .action(async (opts) => {
-    const cfg = loadConfig();
-    if (opts.verbose) console.log("Verbose mode on");
-    try { await main(cfg); }
-    catch (e) { console.error(`Error: ${e}`); process.exit(1); }
-  });
-program.parse(process.argv);
+export {
+  AUDIT_ACTIONS,
+  SalError,
+  validateEvent,
+  type AuditAction,
+  type AuditEvent,
+  type AuditResult,
+  type ChainEntry,
+} from "./types.js";
+export { computeHash, createEntry, GENESIS_HASH, verifyChain, type ChainBreak } from "./chain.js";
+export { AuditLogStore } from "./store.js";
+export {
+  DEFAULT_LIMIT,
+  MAX_LIMIT,
+  queryEntries,
+  summarize,
+  type Summary,
+  type QueryFilter,
+  type QueryResult,
+} from "./query.js";
+export {
+  buildReport,
+  detectAnomalies,
+  renderReport,
+  SENSITIVE_PREFIXES,
+  type Anomaly,
+  type ComplianceReport,
+} from "./compliance.js";
+export { renderDemo, runDemo } from "./demo.js";
+export { startServer, type RunningServer, type ServerOptions } from "./server.js";

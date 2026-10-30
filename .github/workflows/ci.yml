@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install
+      - run: bun test
+      - run: bun run build
+      - name: demo output matches the checked-in constant
+        run: |
+          bun -e 'import { runDemo } from "./src/demo.js"; runDemo()' > /tmp/demo.txt
+          bun -e 'import { DEMO_OUTPUT } from "./src/demo-output.ts"; process.stdout.write(DEMO_OUTPUT + "\n")' > /tmp/expected.txt
+          diff /tmp/demo.txt /tmp/expected.txt
+
+  node-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: dev install + build inside the checked-out repo
+        run: |
+          npm install --include=dev
+          npm run build
+      - name: self-referencing ESM import resolves through package exports
+        run: |
+          node --input-type=module -e "
+            const pkg = await import('s3-audit-log');
+            const store = new pkg.AuditLogStore('/tmp/probe-audit.jsonl');
+            const entry = store.append({ actor: 'probe', action: 'PutObject', bucket: 'b', key: 'k.png', result: 'allowed', at: '2026-10-30T00:00:00Z' });
+            if (entry.seq !== 0 || entry.hash.length !== 64) throw new Error('probe failed');
+            if (!pkg.verifyChain(store.all()).valid) throw new Error('probe chain invalid');
+            console.log('NODE_INSTALL_OK', entry.hash.slice(0, 12));
+          "
